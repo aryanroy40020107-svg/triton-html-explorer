@@ -1,0 +1,39 @@
+name: Build and Deploy Triton HTML Explorer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout script repository
+        uses: actions/checkout@v4
+
+      - name: Fetch OpenAI Triton milestone tags
+        run: |
+          git init /tmp/triton
+          git -C /tmp/triton remote add origin https://github.com/triton-lang/triton.git
+          git -C /tmp/triton fetch --depth 1 origin \
+            refs/tags/v2.0.0:refs/tags/v2.0.0 \
+            refs/tags/v3.1.0:refs/tags/v3.1.0 \
+            refs/tags/v3.9.0:refs/tags/v3.9.0
+
+      - name: Generate Multi-Version Clickable HTML
+        run: |
+          python3 build_html.py /tmp/triton /tmp/site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
